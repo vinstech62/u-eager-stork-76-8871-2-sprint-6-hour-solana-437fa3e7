@@ -36,13 +36,18 @@ export interface FatTailParams {
   minRealReserveLamports: bigint;
   /** Trades seen on a coin before it can be bought. */
   minTrades: number;
-  /** Price rise over the last `momentumTrades` trades that triggers entry. */
+  /** Latest trade count at which a coin can still be entered (fresh only). */
+  maxEntryTrades: number;
+  /** Price rise over the last `momentumTrades` trades that triggers entry.
+      0 disables the momentum filter (buy any fresh coin that passes the
+      other filters). */
   momentumBps: number;
   /** Trades in the momentum lookback. */
   momentumTrades: number;
   /** Trades in the buy-pressure lookback. */
   pressureTrades: number;
-  /** Minimum buy share of SOL volume in the pressure lookback (0..1). */
+  /** Minimum buy share of SOL volume in the pressure lookback (0..1).
+      0 disables the pressure filter. */
   minBuyShare: number;
   /** Skip a coin already up more than this vs its first seen price. */
   maxRunUpBps: number;
@@ -78,11 +83,12 @@ export const DEFAULT_FAT_TAIL_PARAMS: FatTailParams = {
   stakeLamports: 100_000_000n,
   minBuyLamports: 20_000_000n,
   minRealReserveLamports: 500_000_000n,
-  minTrades: 8,
-  momentumBps: 200,
+  minTrades: 5,
+  maxEntryTrades: 15,
+  momentumBps: 0,
   momentumTrades: 6,
   pressureTrades: 15,
-  minBuyShare: 0.5,
+  minBuyShare: 0,
   maxRunUpBps: 6000,
   maxVerticalBps: 15000,
   verticalTrades: 30,
@@ -267,15 +273,15 @@ export function createFatTailStrategy(params: FatTailParams): FatTailStrategy {
         if (state.positions.has(mint)) continue;
         const c = history.get(mint);
         if (c === undefined || c.complete) continue;
-        if (c.trades < params.minTrades) continue;
+        if (c.trades < params.minTrades || c.trades > params.maxEntryTrades) continue;
         if (c.realReserve < params.minRealReserveLamports) continue;
         const n = c.ticks.length;
         if (n < params.momentumTrades) continue;
         const now = c.ticks[n - 1].price;
-        if (moveBps(now, c.ticks[n - params.momentumTrades].price) < params.momentumBps) continue;
+        if (params.momentumBps > 0 && moveBps(now, c.ticks[n - params.momentumTrades].price) < params.momentumBps) continue;
         if (moveBps(now, c.firstPrice) > params.maxRunUpBps) continue;
         if (n >= params.verticalTrades && moveBps(now, c.ticks[n - params.verticalTrades].price) > params.maxVerticalBps) continue;
-        // Buy pressure over the pressure lookback.
+        // Buy pressure over the pressure lookback (skipped when disabled).
         const start = Math.max(0, n - params.pressureTrades);
         let buyVol = 0n;
         let allVol = 0n;
@@ -285,7 +291,7 @@ export function createFatTailStrategy(params: FatTailParams): FatTailStrategy {
           if (t.isBuy) buyVol += t.sol;
         }
         if (allVol === 0n) continue;
-        if (Number(buyVol) / Number(allVol) < params.minBuyShare) continue;
+        if (params.minBuyShare > 0 && Number(buyVol) / Number(allVol) < params.minBuyShare) continue;
         // Size: target stake, capped at 1% of real reserve (harness cap).
         const cap = state.maxBuyLamports(mint);
         if (cap < params.minBuyLamports) continue;
