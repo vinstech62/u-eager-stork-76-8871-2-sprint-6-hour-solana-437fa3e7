@@ -92,8 +92,8 @@ export const DEFAULT_FAT_TAIL_PARAMS: FatTailParams = {
   maxRunUpBps: 6000,
   maxVerticalBps: 15000,
   verticalTrades: 30,
-  stopLossBps: 300,
-  trailArmBps: 2000,
+  stopLossBps: 1000,
+  trailArmBps: 3000,
   trailDropBps: 1200,
   wideTrailPeakBps: 10000,
   wideTrailDropBps: 2500,
@@ -101,7 +101,7 @@ export const DEFAULT_FAT_TAIL_PARAMS: FatTailParams = {
   stallMaxGainBps: 500,
   pauseDrawdownBps: 2000,
   flattenDrawdownBps: 3500,
-  buySlippageBps: 500,
+  buySlippageBps: 10000,
   sellSlippageBps: 10000,
 };
 
