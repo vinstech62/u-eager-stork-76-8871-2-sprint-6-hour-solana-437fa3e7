@@ -18,13 +18,17 @@ unseen final window rather than overfitting the dev sample:
 - **Broad, small, equal-ish sizing** across many coins — the bot must reach
   at least 20 distinct mints with a round trip of ≥ 0.01 SOL each, so it
   spreads capital instead of concentrating on a few names.
-- **Momentum entry only on confirmed strength**: a coin must show a
-  sustained price rise over a short lookback with healthy trade flow, and
-  must not already be parabolic (chasing tops is skipped).
+- **Momentum entry only on confirmed strength**: a coin must have at least
+  12 trades, a real SOL reserve of at least 1 SOL, a price rise of at
+  least 2% over its last 8 trades with buys making up at least 55% of
+  recent volume, and must not already be up more than 40% from its first
+  seen price (chasing parabolic tops is skipped).
 - **Liquidity filter**: thin / illiquid coins are skipped.
-- **Quick exits**: a trailing stop and a take-profit cap each position's
-  downside and lock in gains early; no position is held to the end of the
-  window hoping for a miracle.
+- **Quick exits**: take profit at +10%, stop loss at -6%, a trailing stop
+  that arms at +6% and sells 8% below the peak, and a stall exit that
+  frees the slot when a position has not moved after ~200 slots (~80s).
+  Sells use wide-open slippage so a dumping position always gets out
+  instead of riding down on rejected orders.
 - **Hard caps**: at most 5 open positions, per-coin exposure capped, and the
   bot stops opening new positions once drawdown approaches the 50% guardrail.
 
