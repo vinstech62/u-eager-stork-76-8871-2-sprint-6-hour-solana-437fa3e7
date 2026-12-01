@@ -69,27 +69,27 @@ export interface Params {
 }
 
 export const DEFAULT_PARAMS: Params = {
-  stakeLamports: 400_000_000n,
-  minBuyLamports: 30_000_000n,
-  minRealReserveLamports: 2_000_000_000n,
-  minTrades: 15,
-  momentumBps: 300,
+  stakeLamports: 150_000_000n,
+  minBuyLamports: 20_000_000n,
+  minRealReserveLamports: 1_000_000_000n,
+  minTrades: 12,
+  momentumBps: 200,
   momentumTrades: 8,
   volumeTrades: 20,
   minBuyShare: 0.55,
-  maxRunUpBps: 10000,
-  maxVerticalBps: 6000,
+  maxRunUpBps: 4000,
+  maxVerticalBps: 10000,
   runUpTrades: 30,
   takeProfitBps: 1000,
   stopLossBps: 600,
-  trailArmBps: 500,
-  trailDropBps: 400,
-  stallSlots: 1500,
+  trailArmBps: 600,
+  trailDropBps: 800,
+  stallSlots: 200,
   stallMaxGainBps: 300,
   pauseDrawdownBps: 2000,
   flattenDrawdownBps: 3500,
   buySlippageBps: 500,
-  sellSlippageBps: 1000,
+  sellSlippageBps: 10000,
 };
 
 interface Sample {
@@ -214,7 +214,6 @@ export function createStrategy(params: Params): Strategy {
       const c = coins.get(mint);
       const p = c !== undefined && c.lastPrice > 0 ? c.lastPrice : 0;
       if (p > 0) prices.set(mint, p);
-      void pos;
     }
 
     // ---- portfolio drawdown guard ----
@@ -266,8 +265,6 @@ export function createStrategy(params: Params): Strategy {
       // decided this batch as freeing nothing yet — freeCashLamports already
       // subtracts pending orders, and these sells add cash only on fill.
       let slotsLeft = caps.max_open_positions - state.committedPositionCount();
-      // Positions we just decided to sell still occupy a slot until filled.
-      slotsLeft -= exitMints.size > 0 ? 0 : 0;
       const seenThisBatch = new Set<string>();
       for (const e of batch.events) {
         if (e.event !== 'TradeEvent') continue;
